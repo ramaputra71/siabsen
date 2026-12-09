@@ -368,64 +368,6 @@
       box-shadow: 0 4px 10px rgba(23, 58, 107, 0.3);
     }
 
-    .demo-accounts-box {
-      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-      border: 1px solid rgba(203, 213, 225, 0.85);
-      border-radius: 18px;
-      padding: 12px;
-      font-size: 11.5px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(15, 23, 42, 0.04);
-    }
-
-    .demo-chip-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .demo-chip {
-      border: 1px solid rgba(203, 213, 225, 0.9);
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border-radius: 13px;
-      padding: 9px 10px;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--slate-800);
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .demo-chip:hover {
-      border-color: var(--navy-600);
-      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
-      transform: translateY(-2px) scale(1.015);
-      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
-    }
-
-    .demo-chip:active {
-      transform: scale(0.95);
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
-    }
-
-    .demo-chip-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 3px 7px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    }
-
     /* ==================== APP HEADER (AUTHENTICATED - iOS GLOSSY GLASS) ==================== */
     .app-header {
       position: sticky;
@@ -1563,37 +1505,8 @@
           </button>
         </form>
 
-        <div class="demo-accounts-box">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-weight:800;color:var(--slate-800);font-size:11px;text-transform:uppercase;letter-spacing:0.03em;">Akses Cepat Akun Demo:</span>
-            <span style="font-size:10.5px;color:var(--navy-700);font-weight:700;">Ketuk untuk masuk</span>
-          </div>
-          <div class="demo-chip-grid">
-            <button type="button" class="demo-chip" onclick="quickLogin('admin','admin123')">
-              <span class="demo-chip-icon" style="background:#fef3c7;color:#b45309;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </span>
-              <span style="line-height:1.25;">Admin Sekolah<br><small style="color:var(--slate-500);font-weight:600;">admin / admin123</small></span>
-            </button>
-            <button type="button" class="demo-chip" onclick="quickLogin('guru4','1234')">
-              <span class="demo-chip-icon" style="background:#d1fae5;color:#047857;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              </span>
-              <span style="line-height:1.25;">Wali Kelas IV<br><small style="color:var(--slate-500);font-weight:600;">guru4 / 1234</small></span>
-            </button>
-            <button type="button" class="demo-chip" onclick="quickLogin('guru1','1234')">
-              <span class="demo-chip-icon" style="background:#e0f2fe;color:#0369a1;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              </span>
-              <span style="line-height:1.25;">Wali Kelas I<br><small style="color:var(--slate-500);font-weight:600;">guru1 / 1234</small></span>
-            </button>
-            <button type="button" class="demo-chip" onclick="quickLogin('guru6','1234')">
-              <span class="demo-chip-icon" style="background:#ede9fe;color:#6d28d9;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              </span>
-              <span style="line-height:1.25;">Wali Kelas VI<br><small style="color:var(--slate-500);font-weight:600;">guru6 / 1234</small></span>
-            </button>
-          </div>
+        <div style="text-align:center;font-size:11px;color:var(--slate-500);border-top:1px solid var(--slate-200);padding-top:10px;">
+          Gunakan akun resmi yang terdaftar pada administrator sekolah.
         </div>
       </div>
     </div>
@@ -2382,7 +2295,7 @@
         </div>
         <div>
           <h3 style="margin:0;font-size:16px;color:var(--slate-900);">Pembaruan Kata Sandi Diperlukan</h3>
-          <p style="margin:2px 0 0;font-size:11.5px;color:var(--amber-700);font-weight:700;">Kata sandi akun Anda telah direset oleh Admin Sekolah.</p>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--amber-700);font-weight:700;">Kata sandi akun menggunakan sandi awal / telah direset.</p>
         </div>
       </div>
       <div style="background:var(--amber-50);border:1px solid #fde68a;border-radius:11px;padding:10px 12px;font-size:12px;color:var(--slate-700);margin-bottom:12px;">
@@ -2429,7 +2342,7 @@
     ];
 
     const DEFAULT_USERS = [
-      { id: "usr_admin", username: "admin", password: "admin123", role: "admin", fullName: "Operator & Admin Sekolah", nip: "NIP. 19850615 201001 1 012", classId: null },
+      { id: "usr_admin", username: "admin", password: "123456", role: "admin", fullName: "Operator & Admin Sekolah", nip: "NIP. 19850615 201001 1 012", classId: null, mustChangePassword: true },
       { id: "usr_g1", username: "guru1", password: "1234", role: "guru", fullName: "Ratna Sari Dewi, S.Pd.", nip: "NIP. 19900214 201903 2 011", classId: "kls_1" },
       { id: "usr_g2", username: "guru2", password: "1234", role: "guru", fullName: "Eko Prasetyo, S.Pd.", nip: "NIP. 19881105 201504 1 003", classId: "kls_2" },
       { id: "usr_g3", username: "guru3", password: "1234", role: "guru", fullName: "Wulandari Kusuma, S.Pd.", nip: "NIP. 19910720 202012 2 008", classId: "kls_3" },
@@ -2658,13 +2571,6 @@
       }
       errBox.classList.add("hidden");
       loginAsUser(user);
-    }
-
-    function quickLogin(username, password) {
-      document.getElementById("loginUsername").value = username;
-      document.getElementById("loginPassword").value = password;
-      const user = appState.users.find(u => u.username === username && u.password === password);
-      if (user) loginAsUser(user);
     }
 
     function loginAsUser(user) {
