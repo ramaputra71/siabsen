@@ -4478,23 +4478,36 @@ function doGet(e) {
     }
 
     /* ==================== BOOTSTRAP ==================== */
-    window.onload = function () {
-      loadState();
-      const y1 = Number(appState.settings.startYear);
-      document.getElementById("loginHeroSchool").textContent = appState.settings.schoolName.toUpperCase();
-      document.getElementById("loginYearBadge").textContent = `${y1}/${y1 + 1}`;
+    window.onload = function (){
+  loadState();
+  const y1 = Number(appState.settings.startYear);
+  document.getElementById("loginHeroSchool").textContent = appState.settings.schoolName.toUpperCase();
+  document.getElementById("loginYearBadge").textContent = `${y1}/${y1 + 1}`;
 
-      try {
-        const savedUserId = sessionStorage.getItem(SESSION_KEY);
-        if (savedUserId) {
-          const found = appState.users.find(u => u.id === savedUserId);
-          if (found) {
-            loginAsUser(found);
-            return;
-          }
-        }
-      } catch (e) {}
-    };
+  if (appState.settings.gasUrl) {
+    try {
+      const res = await fetch(`${appState.settings.gasUrl}?action=pull_backup`);
+      const json = await res.json();
+      if (json && json.payload && json.payload.users) {
+        const savedUrl = appState.settings.gasUrl;
+        appState = json.payload;
+        appState.settings.gasUrl = savedUrl;
+        saveState(false);
+      }
+    } catch (err) {}
+  }
+
+  try {
+    const savedUserId = sessionStorage.getItem(SESSION_KEY);
+    if (savedUserId) {
+      const found = appState.users.find(u => u.id === savedUserId);
+      if (found) {
+        loginAsUser(found);
+        return;
+      }
+    }
+  } catch (e) {}
+};
   </script>
 </body>
 </html>
