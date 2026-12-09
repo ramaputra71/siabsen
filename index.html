@@ -1505,6 +1505,10 @@
           </button>
         </form>
 
+        <div id="loginCloudStatusBox" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--slate-100);border:1px solid var(--slate-200);border-radius:11px;padding:8px 11px;font-size:11px;color:var(--slate-600);">
+          <span id="loginCloudStatusText" style="font-weight:700;">Memeriksa koneksi database Cloud...</span>
+          <button type="button" class="btn btn-soft btn-sm" style="padding:4px 8px;font-size:10.5px;" onclick="manualRefreshLoginCloud()">Sinkron Ulang</button>
+        </div>
         <div style="text-align:center;font-size:11px;color:var(--slate-500);border-top:1px solid var(--slate-200);padding-top:10px;">
           Gunakan akun resmi yang terdaftar pada administrator sekolah.
         </div>
@@ -2605,6 +2609,14 @@
       renderRoleNavigation();
       updateHeaderAndContext();
       switchMainTab("absensi");
+      if (appState.settings.gasUrl) {
+        pullFromGoogleSheets(true).then(ok => {
+          if (ok && currentUser) {
+            updateHeaderAndContext();
+            switchMainTab(activeMainTab);
+          }
+        });
+      }
 
       if (user.mustChangePassword) {
         openForceChangePasswordModal();
@@ -4233,20 +4245,21 @@
     }
 
     async function syncToGoogleSheets() {
-      const url = appState.settings.gasUrl;
+      const url = appState.settings.gasUrl || DEFAULT_CLOUD_URL;
       if (!url) return;
       updateSyncBadgeUI("syncing");
       try {
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "sync_all", payload: appState })
         });
         updateSyncBadgeUI("online");
         showToast("Tersinkron ke Google Sheets sekolah.");
       } catch (err) {
         updateSyncBadgeUI("local");
+        showToast("Gagal mengirim data ke Google Sheets.");
       }
     }
 
@@ -4280,9 +4293,39 @@
       });
     }
 
+    function updateLoginCloudStatus(state, text) {
+      const box = document.getElementById("loginCloudStatusBox");
+      const lbl = document.getElementById("loginCloudStatusText");
+      if (!box || !lbl) return;
+      lbl.textContent = text;
+      if (state === "ok") {
+        box.style.background = "var(--emerald-50)";
+        box.style.borderColor = "#a7f3d0";
+        box.style.color = "var(--emerald-700)";
+      } else if (state === "warn") {
+        box.style.background = "var(--amber-50)";
+        box.style.borderColor = "#fde68a";
+        box.style.color = "var(--amber-700)";
+      } else if (state === "err") {
+        box.style.background = "var(--rose-50)";
+        box.style.borderColor = "#fecdd3";
+        box.style.color = "var(--rose-700)";
+      } else {
+        box.style.background = "var(--slate-100)";
+        box.style.borderColor = "var(--slate-200)";
+        box.style.color = "var(--slate-600)";
+      }
+    }
+
+    async function manualRefreshLoginCloud() {
+      updateLoginCloudStatus("loading", "Menghubungkan ke Google Sheets...");
+      await pullFromGoogleSheets(false);
+    }
+
     async function pullFromGoogleSheets(silent = false) {
       const url = appState.settings.gasUrl || DEFAULT_CLOUD_URL;
       if (!url) {
+        updateLoginCloudStatus("err", "URL Cloud belum diatur.");
         if (!silent) showToast("Masukkan URL Web App Apps Script terlebih dahulu.");
         return false;
       }
@@ -4292,7 +4335,7 @@
         try {
           json = await fetchCloudJSONP(url);
         } catch (jsonpErr) {
-          const res = await fetch(`${url}?action=pull_backup&_t=${Date.now()}`);
+          const res = await fetch(`${url}?action=pull_backup&_t=${Date.now()}`, { redirect: "follow" });
           json = await res.json();
         }
         if (json && json.payload && Array.isArray(json.payload.users) && json.payload.users.length > 0) {
@@ -4305,6 +4348,7 @@
           if (!appState.attendance) appState.attendance = {};
           saveState(false);
           updateSyncBadgeUI("online");
+          updateLoginCloudStatus("ok", `Cloud Terhubung (${appState.users.length} Akun & ${appState.students.length} Siswa)`);
           if (!silent) {
             showToast("Data terbaru berhasil dipulihkan dari Cloud.");
             if (currentUser) {
@@ -4315,11 +4359,13 @@
           return true;
         }
         updateSyncBadgeUI("online");
-        if (!silent) showToast("Database Cloud masih kosong. Klik Simpan & Sinkronkan Sekarang untuk mengunggah data awal.");
+        updateLoginCloudStatus("warn", "Cloud Terhubung, namun tab BACKUP_JSON masih kosong.");
+        if (!silent) showToast("Database Cloud masih kosong. Login Admin lalu klik Simpan & Sinkronkan Sekarang.");
         return false;
       } catch (e) {
         updateSyncBadgeUI("local");
-        if (!silent) showToast("Gagal menarik data dari Cloud. Pastikan kode Apps Script sudah diperbarui & diakses Anyone.");
+        updateLoginCloudStatus("err", "Gagal koneksi ke Apps Script (Cek Deploy / JSONP).");
+        if (!silent) showToast("Gagal menarik data dari Cloud. Pastikan kode Apps Script sudah di-Deploy ulang sebagai New Version.");
         return false;
       }
     }
