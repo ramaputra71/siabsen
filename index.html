@@ -1505,10 +1505,6 @@
           </button>
         </form>
 
-        <div id="loginCloudStatusBox" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--slate-100);border:1px solid var(--slate-200);border-radius:11px;padding:8px 11px;font-size:11px;color:var(--slate-600);">
-          <span id="loginCloudStatusText" style="font-weight:700;">Memeriksa koneksi database Cloud...</span>
-          <button type="button" class="btn btn-soft btn-sm" style="padding:4px 8px;font-size:10.5px;" onclick="manualRefreshLoginCloud()">Sinkron Ulang</button>
-        </div>
         <div style="text-align:center;font-size:11px;color:var(--slate-500);border-top:1px solid var(--slate-200);padding-top:10px;">
           Gunakan akun resmi yang terdaftar pada administrator sekolah.
         </div>
@@ -1945,17 +1941,34 @@
             </form>
 
             <div style="border-top:1px solid var(--slate-200);padding-top:14px;">
-              <h4 style="margin:0 0 6px;font-size:13.5px;font-weight:800;">Sinkronisasi Otomatis Google Sheets (Multi-Kelas)</h4>
+              <h4 style="margin:0 0 6px;font-size:13.5px;font-weight:800;">Sinkronisasi Otomatis Google Sheets (Multi-Kelas &amp; Lintas Perangkat)</h4>
+              <p style="margin:0 0 10px;font-size:12px;color:var(--slate-600);">
+                Hubungkan ke Google Sheets sekolah agar data absensi, jurnal mengajar, akun guru, dan siswa otomatis tersimpan di Cloud serta dapat diakses bersama dari HP/Laptop mana pun.
+              </p>
               <div class="grid-2" style="margin-bottom:10px;">
                 <div style="grid-column:1/-1;">
                   <label class="form-label">URL Web App Google Apps Script</label>
-                  <input type="url" id="setGasUrl" class="input-ctrl" placeholder="https://script.google.com/macros/s/.../exec" />
+                  <input type="url" id="setGasUrl" class="input-ctrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
                 </div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-emerald btn-sm" onclick="saveGasConfig()">Simpan &amp; Sinkronkan Sekarang</button>
-                <button type="button" class="btn btn-navy-soft btn-sm" onclick="pullFromGoogleSheets()">Tarik Data dari Cloud</button>
-                <button type="button" class="btn btn-soft btn-sm" onclick="openGasGuideModal()">Lihat &amp; Salin Kode Apps Script</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn btn-emerald btn-sm" onclick="saveGasConfig()">Simpan &amp; Unggah ke Cloud</button>
+                <button type="button" class="btn btn-navy-soft btn-sm" onclick="pullFromGoogleSheets(false)">Tarik Data dari Cloud</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="testCloudConnection()">Uji Koneksi Cloud</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openGasGuideModal()">1. Salin Kode Apps Script (Wajib)</button>
+              </div>
+              <div id="cloudStatusDetail" style="margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--slate-100);font-size:11.5px;color:var(--slate-700);">
+                Status Cloud: Belum terhubung ke Google Sheets. Klik <strong>"1. Salin Kode Apps Script"</strong> untuk menyiapkan server Cloud gratis Anda dalam 2 menit.
+              </div>
+              <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--slate-300);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <div style="font-size:12px;color:var(--slate-600);">
+                  <strong>Cadangan Database Lokal (.json):</strong> Unduh atau pulihkan seluruh data sekolah secara langsung.
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-soft btn-sm" onclick="downloadDatabaseBackup()">Unduh Cadangan Database</button>
+                  <button type="button" class="btn btn-navy-soft btn-sm" onclick="document.getElementById('fileRestoreDb').click()">Pulihkan Database (.json)</button>
+                  <input type="file" id="fileRestoreDb" accept=".json" class="hidden" onchange="restoreDatabaseBackup(event)" />
+                </div>
               </div>
             </div>
           </div>
@@ -2275,17 +2288,20 @@
 
   <!-- Modal: Google Apps Script Guide -->
   <div id="modalGasGuide" class="modal-backdrop hidden no-print">
-    <div class="modal-card">
-      <h3 style="margin:0 0 8px;font-size:16px;">Panduan Sinkronisasi Google Sheets</h3>
-      <ol style="margin:0 0 10px;padding-left:18px;font-size:12px;color:var(--slate-700);line-height:1.5;">
-        <li>Buka Google Sheets baru di Google Drive sekolah, klik menu <strong>Ekstensi &rarr; Apps Script</strong>.</li>
-        <li>Hapus kode bawaan, lalu tempel kode di bawah ini dan klik <strong>Deploy &rarr; New Deployment &rarr; Web App</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
-        <li>Salin URL Web App yang muncul ke kolom URL di menu <strong>Pengaturan Sekolah &amp; Cloud</strong>.</li>
+    <div class="modal-card" style="max-width:640px;">
+      <h3 style="margin:0 0 8px;font-size:16px;">Cara Mengaktifkan Cloud Google Sheets (Gratis &amp; Permanen)</h3>
+      <ol style="margin:0 0 10px;padding-left:18px;font-size:12px;color:var(--slate-700);line-height:1.55;">
+        <li>Buka <a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--navy-600);font-weight:700;">sheets.new</a> di browser untuk membuat Google Spreadsheet baru (beri nama misal: <em>Database SiAbsen SDN 1 Tamanharjo</em>).</li>
+        <li>Klik menu bagian atas: <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
+        <li>Hapus semua teks kode bawaan (<code>function myFunction()...</code>), lalu tempel kode lengkap di bawah ini dan tekan ikon <strong>Simpan (Ctrl+S)</strong>.</li>
+        <li>Klik tombol biru <strong>Terapkan (Deploy) &rarr; Deployment baru (New deployment)</strong> &rarr; pilih jenis <strong>Aplikasi web (Web app)</strong>.</li>
+        <li>Pada bagian <em>Yang memiliki akses (Who has access)</em>, wajib pilih <strong>Siapa saja (Anyone)</strong>, lalu klik <strong>Terapkan (Deploy)</strong> dan izinkan akses akun Google Anda.</li>
+        <li>Salin <strong>URL Aplikasi Web</strong> (berakhiran <code>/exec</code>), tempel ke kolom URL di pengaturan aplikasi ini, lalu klik <strong>Simpan &amp; Unggah ke Cloud</strong>.</li>
       </ol>
-      <textarea id="txtGasCode" class="textarea-ctrl" rows="8" readonly style="font-family:monospace;font-size:11px;background:#f8fafc;"></textarea>
+      <textarea id="txtGasCode" class="textarea-ctrl" rows="10" readonly style="font-family:monospace;font-size:11px;background:#f8fafc;"></textarea>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
         <button type="button" class="btn btn-soft" onclick="closeModal('modalGasGuide')">Tutup</button>
-        <button type="button" class="btn btn-primary" onclick="copyGasCode()">Salin Kode Script</button>
+        <button type="button" class="btn btn-primary" onclick="copyGasCode()">Salin Kode Apps Script</button>
       </div>
     </div>
   </div>
@@ -2327,8 +2343,8 @@
     /* ==================== CONSTANTS & DEFAULT DATA ==================== */
     const STORAGE_KEY = "siabsen_sdn1_tamanharjo_v5";
     const SESSION_KEY = "siabsen_session_v5";
-    const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbyBo6U2oeO4NDRzdPF4klesfebqTriEvoxH9o1_HYcrBJOjIx-h_ugyhOE0VPDh2JWJpQ/exec";
-
+    // Opsional: Tempel URL Web App Google Apps Script Anda di bawah ini agar seluruh guru otomatis terhubung ke Cloud tanpa input manual:
+    const DEFAULT_CLOUD_URL = "";
     const MONTH_NAMES_ID = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
       "Juli", "Agustus", "September", "Oktober", "November", "Desember"
@@ -2466,12 +2482,41 @@
     let activeClassId = "kls_4";
     let activeMainTab = "absensi";
     let activeAdminSubtab = "kelas";
-    let selectedDateISO = "2026-12-09";
-    let selectedJurnalDateISO = "2026-12-09";
+    let selectedDateISO = "";
+    let selectedJurnalDateISO = "";
     let syncTimer = null;
     let lastGeneratedPrintHTML = "";
 
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getAcademicYearForDate(iso) {
+      const [y, m] = iso.split("-").map(Number);
+      return m >= 7 ? y : y - 1;
+    }
+
+    function ensureAcademicYearMatchesToday() {
+      const todayISO = getTodayISO();
+      const currentAcadYear = getAcademicYearForDate(todayISO);
+      if (Number(appState.settings.startYear) !== currentAcadYear) {
+        appState.settings.startYear = currentAcadYear;
+        appState.holidays = buildDefaultHolidays(currentAcadYear);
+        saveState(false);
+      }
+      return todayISO;
+    }
+
     function loadState() {
+      try {
+        // Bersihkan sesi lama agar setiap refresh/buka ulang wajib verifikasi login
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -2481,19 +2526,21 @@
             appState.settings.gasUrl = DEFAULT_CLOUD_URL;
           }
           if (!appState.mapelList) appState.mapelList = JSON.parse(JSON.stringify(DEFAULT_MAPEL));
-          if (!appState.jurnalEntries) appState.jurnalEntries = buildDefaultJurnal(appState.settings.startYear || 2026);
+          if (!appState.jurnalEntries) appState.jurnalEntries = buildDefaultJurnal(appState.settings.startYear || getAcademicYearForDate(getTodayISO()));
           if (!appState.attendance) appState.attendance = {};
+          ensureAcademicYearMatchesToday();
           return;
         }
       } catch (e) {}
 
+      const initialAcadYear = getAcademicYearForDate(getTodayISO());
       appState = {
         settings: {
           schoolName: "SD Negeri 1 Tamanharjo",
           cityName: "Tamanharjo",
           principalName: "Drs. H. Sutrisno, M.Pd.",
           principalNip: "NIP. 19680412 199403 1 008",
-          startYear: 2026,
+          startYear: initialAcadYear,
           schoolDays: 6,
           gasUrl: DEFAULT_CLOUD_URL
         },
@@ -2501,9 +2548,9 @@
         users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
         mapelList: JSON.parse(JSON.stringify(DEFAULT_MAPEL)),
         students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)),
-        holidays: buildDefaultHolidays(2026),
+        holidays: buildDefaultHolidays(initialAcadYear),
         attendance: {},
-        jurnalEntries: buildDefaultJurnal(2026)
+        jurnalEntries: buildDefaultJurnal(initialAcadYear)
       };
       saveState(false);
     }
@@ -2566,15 +2613,11 @@
     }
 
     /* ==================== AUTHENTICATION & ROLE CONTROL ==================== */
-    async function handleLogin(e) {
+    function handleLogin(e) {
       e.preventDefault();
       const uname = document.getElementById("loginUsername").value.trim().toLowerCase();
       const pass = document.getElementById("loginPassword").value.trim();
-      let user = appState.users.find(u => u.username.toLowerCase() === uname && u.password === pass);
-      if (!user && (appState.settings.gasUrl || DEFAULT_CLOUD_URL)) {
-        await pullFromGoogleSheets(true);
-        user = appState.users.find(u => u.username.toLowerCase() === uname && u.password === pass);
-      }
+      const user = appState.users.find(u => u.username.toLowerCase() === uname && u.password === pass);
       const errBox = document.getElementById("loginErrorMsg");
 
       if (!user) {
@@ -2588,9 +2631,8 @@
 
     function loginAsUser(user) {
       currentUser = user;
-      try {
-        sessionStorage.setItem(SESSION_KEY, user.id);
-      } catch (e) {}
+      activeMainTab = "absensi";
+      activeAdminSubtab = "kelas";
 
       if (user.role === "guru" && user.classId) {
         activeClassId = user.classId;
@@ -2601,10 +2643,9 @@
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
 
-      const y1 = Number(appState.settings.startYear);
-      const defaultDate = `${y1}-12-09`;
-      selectedDateISO = defaultDate;
-      selectedJurnalDateISO = defaultDate;
+      const todayISO = ensureAcademicYearMatchesToday();
+      selectedDateISO = todayISO;
+      selectedJurnalDateISO = todayISO;
 
       renderRoleNavigation();
       updateHeaderAndContext();
@@ -2612,6 +2653,7 @@
       if (appState.settings.gasUrl) {
         pullFromGoogleSheets(true).then(ok => {
           if (ok && currentUser) {
+            ensureAcademicYearMatchesToday();
             updateHeaderAndContext();
             switchMainTab(activeMainTab);
           }
@@ -2621,7 +2663,7 @@
       if (user.mustChangePassword) {
         openForceChangePasswordModal();
       } else {
-        showToast(`Selamat datang, ${user.fullName}`);
+        showToast(`Selamat datang, ${user.fullName} (${formatDateIndo(todayISO)})`);
       }
     }
 
@@ -2670,13 +2712,32 @@
 
     function logoutUser() {
       currentUser = null;
+      activeMainTab = "absensi";
+      activeAdminSubtab = "kelas";
+      lastGeneratedPrintHTML = "";
+
       try {
-        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.clear();
       } catch (e) {}
-      closeModal("modalForceChangePassword");
+
+      // Tutup seluruh modal yang mungkin terbuka
+      document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.add("hidden"));
+      document.getElementById("printDedicatedArea").innerHTML = "";
+      document.getElementById("desktopNav").innerHTML = "";
+      document.getElementById("mobileBottomNav").innerHTML = "";
+
+      // Kosongkan form login & sembunyikan pesan error
+      const errBox = document.getElementById("loginErrorMsg");
+      if (errBox) {
+        errBox.textContent = "";
+        errBox.classList.add("hidden");
+      }
+      document.getElementById("loginUsername").value = "";
+      document.getElementById("loginPassword").value = "";
+
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
-      document.getElementById("loginPassword").value = "";
+      showToast("Anda telah keluar dengan aman.");
     }
 
     function renderRoleNavigation() {
@@ -2751,6 +2812,10 @@
     }
 
     function switchMainTab(tabId) {
+      if (!currentUser) {
+        logoutUser();
+        return;
+      }
       if (tabId === "manajemen" && currentUser.role !== "admin") return;
       activeMainTab = tabId;
 
@@ -2851,9 +2916,10 @@
     }
 
     function jumpToToday() {
-      const y1 = Number(appState.settings.startYear);
-      selectedDateISO = `${y1}-12-09`;
+      const todayISO = ensureAcademicYearMatchesToday();
+      selectedDateISO = todayISO;
       renderAbsensiTab();
+      showToast(`Menampilkan absensi hari ini: ${formatDateIndo(todayISO)}`);
     }
 
     function renderDateRibbon() {
@@ -3828,6 +3894,7 @@
         document.getElementById("setStartYear").value = String(appState.settings.startYear);
         document.getElementById("setSchoolDays").value = String(appState.settings.schoolDays);
         document.getElementById("setGasUrl").value = appState.settings.gasUrl || "";
+        refreshCloudStatusDetail();
       }
     }
 
@@ -4213,13 +4280,36 @@
     }
 
     function saveGasConfig() {
-      appState.settings.gasUrl = document.getElementById("setGasUrl").value.trim();
+      const inputUrl = document.getElementById("setGasUrl").value.trim();
+      if (inputUrl && !inputUrl.startsWith("https://script.google.com/")) {
+        showToast("URL tidak valid. Harus diawali https://script.google.com/macros/s/...");
+        return;
+      }
+      appState.settings.gasUrl = inputUrl;
+      appState.lastUpdated = new Date().toISOString();
       saveState(false);
+      refreshCloudStatusDetail();
       if (appState.settings.gasUrl) {
-        syncToGoogleSheets();
+        syncToGoogleSheets(false);
       } else {
         updateSyncBadgeUI("local");
         showToast("URL Cloud dikosongkan (Mode Lokal).");
+      }
+    }
+
+    function refreshCloudStatusDetail() {
+      const box = document.getElementById("cloudStatusDetail");
+      if (!box) return;
+      const url = appState.settings.gasUrl;
+      if (!url) {
+        box.style.background = "var(--slate-100)";
+        box.style.color = "var(--slate-700)";
+        box.innerHTML = `Status Cloud: <strong>Mode Lokal (Offline)</strong>. Klik <strong>"1. Salin Kode Apps Script (Wajib)"</strong> untuk menghubungkan Google Sheets sekolah.`;
+      } else {
+        const lastSync = appState.lastCloudSync ? `Terakhir sinkron: <strong>${escapeHtml(appState.lastCloudSync)}</strong>` : "Siap menyinkronkan data.";
+        box.style.background = "var(--emerald-50)";
+        box.style.color = "var(--emerald-700)";
+        box.innerHTML = `Status Cloud: <strong>Terhubung ke Google Sheets</strong> &bull; ${lastSync}`;
       }
     }
 
@@ -4239,135 +4329,165 @@
     }
 
     function scheduleAutoSync() {
+      appState.lastUpdated = new Date().toISOString();
       updateSyncBadgeUI("syncing");
       clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => syncToGoogleSheets(), 1500);
+      syncTimer = setTimeout(() => syncToGoogleSheets(true), 1200);
     }
 
-    async function syncToGoogleSheets() {
-      const url = appState.settings.gasUrl || DEFAULT_CLOUD_URL;
+    async function syncToGoogleSheets(isSilent = true) {
+      const url = appState.settings.gasUrl;
       if (!url) return;
       updateSyncBadgeUI("syncing");
       try {
+        const nowStr = new Date().toLocaleString("id-ID");
+        appState.lastCloudSync = nowStr;
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "sync_all", payload: appState })
+          body: JSON.stringify({
+            action: "sync_all",
+            updatedAt: appState.lastUpdated || new Date().toISOString(),
+            payload: appState
+          })
         });
+        saveState(false);
         updateSyncBadgeUI("online");
-        showToast("Tersinkron ke Google Sheets sekolah.");
+        refreshCloudStatusDetail();
+        if (!isSilent) {
+          showToast("Seluruh data berhasil diunggah ke Cloud Google Sheets!");
+        }
       } catch (err) {
         updateSyncBadgeUI("local");
-        showToast("Gagal mengirim data ke Google Sheets.");
+        if (!isSilent) showToast("Gagal mengunggah ke Cloud. Periksa koneksi internet Anda.");
       }
     }
 
-    function fetchCloudJSONP(url) {
+    function fetchJsonpFromGas(gasUrl) {
       return new Promise((resolve, reject) => {
-        const cbName = "cb_siabsen_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const cbName = "siabsenGasCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const script = document.createElement("script");
-        const timer = setTimeout(() => {
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          reject(new Error("Timeout koneksi Cloud"));
+        const timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error("Timeout koneksi ke Google Sheets"));
         }, 12000);
 
-        window[cbName] = function (data) {
-          clearTimeout(timer);
+        function cleanup() {
+          clearTimeout(timeoutId);
           delete window[cbName];
           if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function (data) {
+          cleanup();
           resolve(data);
         };
 
         script.onerror = function () {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-          reject(new Error("Gagal memuat script Cloud"));
+          cleanup();
+          reject(new Error("Gagal memuat skrip dari Google Apps Script"));
         };
 
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}action=pull_backup&callback=${cbName}&_t=${Date.now()}`;
+        const sep = gasUrl.includes("?") ? "&" : "?";
+        script.src = `${gasUrl}${sep}action=pull_backup&callback=${cbName}&_t=${Date.now()}`;
         document.body.appendChild(script);
       });
     }
 
-    function updateLoginCloudStatus(state, text) {
-      const box = document.getElementById("loginCloudStatusBox");
-      const lbl = document.getElementById("loginCloudStatusText");
-      if (!box || !lbl) return;
-      lbl.textContent = text;
-      if (state === "ok") {
-        box.style.background = "var(--emerald-50)";
-        box.style.borderColor = "#a7f3d0";
-        box.style.color = "var(--emerald-700)";
-      } else if (state === "warn") {
-        box.style.background = "var(--amber-50)";
-        box.style.borderColor = "#fde68a";
-        box.style.color = "var(--amber-700)";
-      } else if (state === "err") {
-        box.style.background = "var(--rose-50)";
-        box.style.borderColor = "#fecdd3";
-        box.style.color = "var(--rose-700)";
-      } else {
-        box.style.background = "var(--slate-100)";
-        box.style.borderColor = "var(--slate-200)";
-        box.style.color = "var(--slate-600)";
-      }
-    }
-
-    async function manualRefreshLoginCloud() {
-      updateLoginCloudStatus("loading", "Menghubungkan ke Google Sheets...");
-      await pullFromGoogleSheets(false);
-    }
-
-    async function pullFromGoogleSheets(silent = false) {
-      const url = appState.settings.gasUrl || DEFAULT_CLOUD_URL;
+    async function pullFromGoogleSheets(isSilent = false) {
+      const url = appState.settings.gasUrl;
       if (!url) {
-        updateLoginCloudStatus("err", "URL Cloud belum diatur.");
-        if (!silent) showToast("Masukkan URL Web App Apps Script terlebih dahulu.");
-        return false;
+        if (!isSilent) showToast("Masukkan URL Web App Apps Script terlebih dahulu.");
+        return;
       }
       updateSyncBadgeUI("syncing");
       try {
         let json = null;
         try {
-          json = await fetchCloudJSONP(url);
+          json = await fetchJsonpFromGas(url);
         } catch (jsonpErr) {
-          const res = await fetch(`${url}?action=pull_backup&_t=${Date.now()}`, { redirect: "follow" });
+          const res = await fetch(`${url}?action=pull_backup&_t=${Date.now()}`);
           json = await res.json();
         }
-        if (json && json.payload && Array.isArray(json.payload.users) && json.payload.users.length > 0) {
-          const preservedUrl = url;
+
+        if (json && json.payload && json.payload.classes && json.payload.users) {
+          const currentGasUrl = appState.settings.gasUrl;
           appState = json.payload;
-          if (!appState.settings) appState.settings = {};
-          appState.settings.gasUrl = preservedUrl;
-          if (!appState.mapelList) appState.mapelList = JSON.parse(JSON.stringify(DEFAULT_MAPEL));
-          if (!appState.jurnalEntries) appState.jurnalEntries = [];
-          if (!appState.attendance) appState.attendance = {};
+          appState.settings.gasUrl = currentGasUrl;
+          appState.lastCloudSync = new Date().toLocaleString("id-ID");
           saveState(false);
           updateSyncBadgeUI("online");
-          updateLoginCloudStatus("ok", `Cloud Terhubung (${appState.users.length} Akun & ${appState.students.length} Siswa)`);
-          if (!silent) {
-            showToast("Data terbaru berhasil dipulihkan dari Cloud.");
-            if (currentUser) {
-              updateHeaderAndContext();
-              switchMainTab(activeMainTab);
-            }
+          refreshCloudStatusDetail();
+          if (currentUser) {
+            updateHeaderAndContext();
+            switchMainTab(activeMainTab);
           }
-          return true;
+          if (!isSilent) showToast("Data terbaru berhasil ditarik dari Cloud Google Sheets!");
+        } else {
+          updateSyncBadgeUI("online");
+          if (!isSilent) showToast("Cloud masih kosong. Klik 'Simpan & Unggah ke Cloud' untuk mengirim data awal.");
         }
-        updateSyncBadgeUI("online");
-        updateLoginCloudStatus("warn", "Cloud Terhubung, namun tab BACKUP_JSON masih kosong.");
-        if (!silent) showToast("Database Cloud masih kosong. Login Admin lalu klik Simpan & Sinkronkan Sekarang.");
-        return false;
       } catch (e) {
-        updateSyncBadgeUI("local");
-        updateLoginCloudStatus("err", "Gagal koneksi ke Apps Script (Cek Deploy / JSONP).");
-        if (!silent) showToast("Gagal menarik data dari Cloud. Pastikan kode Apps Script sudah di-Deploy ulang sebagai New Version.");
-        return false;
+        updateSyncBadgeUI("online");
+        if (!isSilent) showToast("Gagal menarik data Cloud. Pastikan akses Web App disetel ke 'Anyone' (Siapa saja).");
       }
+    }
+
+    async function testCloudConnection() {
+      const inputUrl = document.getElementById("setGasUrl").value.trim();
+      if (!inputUrl) {
+        showToast("Tempel URL Web App terlebih dahulu.");
+        return;
+      }
+      updateSyncBadgeUI("syncing");
+      try {
+        const res = await fetchJsonpFromGas(inputUrl);
+        updateSyncBadgeUI("online");
+        if (res && res.status === "ok") {
+          showToast("Koneksi Cloud BERHASIL! Google Sheets siap digunakan.");
+        } else {
+          showToast("Terhubung ke Google Apps Script, siap sinkronisasi.");
+        }
+      } catch (err) {
+        updateSyncBadgeUI("local");
+        showToast("Koneksi gagal. Pastikan URL berakhiran /exec dan akses disetel 'Anyone'.");
+      }
+    }
+
+    function downloadDatabaseBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json;charset=utf-8;" });
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = URL.createObjectURL(blob);
+      a.download = `Database_SiAbsen_SDN1_Tamanharjo_${stamp}.json`;
+      a.click();
+      showToast("File cadangan database (.json) berhasil diunduh.");
+    }
+
+    function restoreDatabaseBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.classes || !parsed.users || !parsed.settings) {
+            showToast("Format file database tidak valid.");
+            return;
+          }
+          appState = parsed;
+          saveState(true);
+          updateHeaderAndContext();
+          switchMainTab(activeMainTab);
+          showToast("Seluruh database berhasil dipulihkan dari file cadangan.");
+        } catch (err) {
+          showToast("Gagal membaca file cadangan JSON.");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
     }
 
     function handleSyncBadgeClick() {
@@ -4375,57 +4495,89 @@
         switchMainTab("manajemen");
         switchAdminSubtab("sekolah");
       } else {
-        pullFromGoogleSheets(false);
+        showToast(appState.settings.gasUrl ? "Terhubung ke Cloud Google Sheets Sekolah." : "Penyimpanan Lokal Perangkat Aktif.");
       }
     }
 
     function openGasGuideModal() {
       document.getElementById("txtGasCode").value = `function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var data = JSON.parse(e.postData.contents);
-  var payload = data.payload || {};
+  var body = JSON.parse(e.postData.contents);
+  var payload = body.payload || {};
 
-  // 1. Simpan Database Utama JSON
-  var sheet = ss.getSheetByName("BACKUP_JSON") || ss.insertSheet("BACKUP_JSON");
-  sheet.clear();
-  sheet.getRange(1, 1).setValue(JSON.stringify(payload));
-  sheet.getRange(1, 2).setValue("Terakhir Update: " + new Date().toLocaleString("id-ID"));
+  // 1. Simpan Database JSON Lengkap (Untuk Sinkronisasi Multi-Perangkat)
+  var backupSheet = ss.getSheetByName("BACKUP_JSON") || ss.insertSheet("BACKUP_JSON");
+  backupSheet.clear();
+  backupSheet.getRange(1, 1).setValue(JSON.stringify(payload));
+  backupSheet.getRange(1, 2).setValue("Last Sync: " + new Date().toLocaleString("id-ID"));
 
-  // 2. Sinkronkan Tab Jurnal_Mengajar
-  if (Array.isArray(payload.jurnalEntries)) {
-    var sJurnal = ss.getSheetByName("Jurnal_Mengajar") || ss.insertSheet("Jurnal_Mengajar");
-    sJurnal.clear();
-    sJurnal.appendRow(["Tanggal", "Kelas ID", "Jam Ke-", "Mata Pelajaran", "Materi Pokok", "Kegiatan & Refleksi", "Guru"]);
-    sJurnal.getRange(1, 1, 1, 7).setFontWeight("bold").setBackground("#0f294a").setFontColor("#ffffff");
+  // 2. Ekspor Otomatis Log Jurnal Mengajar ke Tab Spreadsheet Terbaca Manusia
+  if (payload.jurnalEntries && Array.isArray(payload.jurnalEntries)) {
+    var jSheet = ss.getSheetByName("Jurnal_Mengajar") || ss.insertSheet("Jurnal_Mengajar");
+    jSheet.clear();
+    var jRows = [["Tanggal", "Kelas ID", "Jam Ke-", "Mata Pelajaran", "Materi Pokok", "Kegiatan & Refleksi", "Guru"]];
     payload.jurnalEntries.forEach(function(j) {
-      sJurnal.appendRow([j.date || "", j.classId || "", j.jam || "", j.mapel || "", j.materi || "", j.kegiatan || "", j.author || ""]);
+      jRows.push([j.date || "", j.classId || "", j.jam || "", j.mapel || "", j.materi || "", j.kegiatan || "", j.author || ""]);
     });
+    jSheet.getRange(1, 1, jRows.length, jRows[0].length).setValues(jRows);
+    jSheet.getRange(1, 1, 1, jRows[0].length).setFontWeight("bold").setBackground("#0f294a").setFontColor("#ffffff");
   }
 
-  // 3. Sinkronkan Tab Data_Siswa
-  if (Array.isArray(payload.students)) {
-    var sSiswa = ss.getSheetByName("Data_Siswa") || ss.insertSheet("Data_Siswa");
-    sSiswa.clear();
-    sSiswa.appendRow(["Kelas ID", "NISN", "Nama Siswa", "L/P", "Nama Orang Tua", "No WA"]);
-    sSiswa.getRange(1, 1, 1, 6).setFontWeight("bold").setBackground("#0f294a").setFontColor("#ffffff");
+  // 3. Ekspor Otomatis Daftar Siswa ke Tab Data_Siswa
+  if (payload.students && Array.isArray(payload.students)) {
+    var sSheet = ss.getSheetByName("Data_Siswa") || ss.insertSheet("Data_Siswa");
+    sSheet.clear();
+    var sRows = [["Kelas ID", "NISN", "Nama Siswa", "L/P", "Nama Orang Tua", "No WA"]];
     payload.students.forEach(function(s) {
-      sSiswa.appendRow([s.classId || "", s.nisn || "", s.name || "", s.gender || "", s.parentName || "", s.parentPhone || ""]);
+      sRows.push([s.classId || "", s.nisn || "", s.name || "", s.gender || "", s.parentName || "", s.parentPhone || ""]);
     });
+    sSheet.getRange(1, 1, sRows.length, sRows[0].length).setValues(sRows);
+    sSheet.getRange(1, 1, 1, sRows[0].length).setFontWeight("bold").setBackground("#0f294a").setFontColor("#ffffff");
   }
 
-  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+  // 4. Ekspor Otomatis Log Absensi Siswa ke Tab Log_Absensi
+  if (payload.attendance && typeof payload.attendance === "object") {
+    var aSheet = ss.getSheetByName("Log_Absensi") || ss.insertSheet("Log_Absensi");
+    aSheet.clear();
+    var classMap = {};
+    (payload.classes || []).forEach(function(c) { classMap[c.id] = c.name; });
+    var studentMap = {};
+    (payload.students || []).forEach(function(st) { studentMap[st.id] = st; });
+
+    var aRows = [["Tanggal", "Kelas", "NISN", "Nama Siswa", "Status Kehadiran"]];
+    Object.keys(payload.attendance).forEach(function(clsId) {
+      var datesObj = payload.attendance[clsId] || {};
+      Object.keys(datesObj).sort().forEach(function(dateStr) {
+        var stObj = datesObj[dateStr] || {};
+        Object.keys(stObj).forEach(function(stId) {
+          var stInfo = studentMap[stId] || { nisn: "-", name: stId };
+          aRows.push([dateStr, classMap[clsId] || clsId, stInfo.nisn || "-", stInfo.name, stObj[stId]]);
+        });
+      });
+    });
+    aSheet.getRange(1, 1, aRows.length, aRows[0].length).setValues(aRows);
+    aSheet.getRange(1, 1, 1, aRows[0].length).setFontWeight("bold").setBackground("#0f294a").setFontColor("#ffffff");
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("BACKUP_JSON");
-  var raw = sheet ? sheet.getRange(1, 1).getValue() : "{}";
-  if (!raw) raw = "{}";
-  var out = JSON.stringify({payload: JSON.parse(raw)});
-  if (e && e.parameter && e.parameter.callback) {
-    return ContentService.createTextOutput(e.parameter.callback + "(" + out + ");").setMimeType(ContentService.MimeType.JAVASCRIPT);
+  var raw = sheet ? sheet.getRange(1, 1).getValue() : "";
+  var parsed = null;
+  try {
+    parsed = raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    parsed = null;
   }
-  return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+  var result = JSON.stringify({ status: "ok", payload: parsed });
+  var callback = e && e.parameter && e.parameter.callback;
+  if (callback) {
+    return ContentService.createTextOutput(callback + "(" + result + ");").setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(result).setMimeType(ContentService.MimeType.JSON);
 }`;
       document.getElementById("modalGasGuide").classList.remove("hidden");
     }
@@ -4617,29 +4769,39 @@ function doGet(e) {
     }
 
     /* ==================== BOOTSTRAP ==================== */
-    window.onload = async function () {
+    window.onload = function () {
+      // Pastikan status awal terkunci di layar login setiap kali halaman dimuat/di-refresh
+      currentUser = null;
+      try {
+        sessionStorage.clear();
+      } catch (e) {}
+
       loadState();
+      const todayISO = ensureAcademicYearMatchesToday();
+      selectedDateISO = todayISO;
+      selectedJurnalDateISO = todayISO;
+
       const y1 = Number(appState.settings.startYear);
       document.getElementById("loginHeroSchool").textContent = appState.settings.schoolName.toUpperCase();
       document.getElementById("loginYearBadge").textContent = `${y1}/${y1 + 1}`;
+      document.getElementById("loginUsername").value = "";
+      document.getElementById("loginPassword").value = "";
 
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+
+      // Tarik daftar akun guru terbaru di latar belakang tanpa membuka akses aplikasi
       if (appState.settings.gasUrl) {
-        await pullFromGoogleSheets(true);
-        const updatedY1 = Number(appState.settings.startYear);
-        document.getElementById("loginHeroSchool").textContent = appState.settings.schoolName.toUpperCase();
-        document.getElementById("loginYearBadge").textContent = `${updatedY1}/${updatedY1 + 1}`;
-      }
-
-      try {
-        const savedUserId = sessionStorage.getItem(SESSION_KEY);
-        if (savedUserId) {
-          const found = appState.users.find(u => u.id === savedUserId);
-          if (found) {
-            loginAsUser(found);
-            return;
+        const statusText = document.getElementById("loginCloudStatusText");
+        if (statusText) statusText.textContent = "Menyinkronkan database sekolah...";
+        pullFromGoogleSheets(true).then(ok => {
+          if (statusText) {
+            statusText.textContent = ok
+              ? "Database Cloud Terhubung & Siap"
+              : "Mode Lokal Siap Digunakan";
           }
-        }
-      } catch (e) {}
+        });
+      }
     };
   </script>
 </body>
