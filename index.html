@@ -2513,11 +2513,6 @@
 
     function loadState() {
       try {
-        // Bersihkan sesi lama agar setiap refresh/buka ulang wajib verifikasi login
-        sessionStorage.removeItem(SESSION_KEY);
-      } catch (e) {}
-
-      try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           appState = JSON.parse(raw);
@@ -2553,6 +2548,32 @@
         jurnalEntries: buildDefaultJurnal(initialAcadYear)
       };
       saveState(false);
+    }
+
+    function persistSession(userId, classId) {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          userId: userId,
+          activeClassId: classId,
+          activeMainTab: activeMainTab
+        }));
+      } catch (e) {}
+    }
+
+    function getSavedSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearSavedSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.clear();
+      } catch (e) {}
     }
 
     function saveState(triggerCloud = true) {
@@ -2625,20 +2646,26 @@
         errBox.classList.remove("hidden");
         return;
       }
+
       errBox.classList.add("hidden");
-      loginAsUser(user);
+      loginAsUser(user, false);
     }
 
-    function loginAsUser(user) {
+    function loginAsUser(user, isAutoRestore = false) {
       currentUser = user;
-      activeMainTab = "absensi";
+      const savedSess = isAutoRestore ? getSavedSession() : null;
+      activeMainTab = (savedSess && savedSess.activeMainTab) ? savedSess.activeMainTab : "absensi";
       activeAdminSubtab = "kelas";
 
       if (user.role === "guru" && user.classId) {
         activeClassId = user.classId;
+      } else if (savedSess && savedSess.activeClassId && appState.classes.some(c => c.id === savedSess.activeClassId)) {
+        activeClassId = savedSess.activeClassId;
       } else if (!appState.classes.some(c => c.id === activeClassId)) {
         activeClassId = appState.classes[0]?.id || "kls_4";
       }
+
+      persistSession(user.id, activeClassId);
 
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
@@ -2649,7 +2676,7 @@
 
       renderRoleNavigation();
       updateHeaderAndContext();
-      switchMainTab("absensi");
+      switchMainTab(activeMainTab);
       if (appState.settings.gasUrl) {
         pullFromGoogleSheets(true).then(ok => {
           if (ok && currentUser) {
@@ -2662,7 +2689,7 @@
 
       if (user.mustChangePassword) {
         openForceChangePasswordModal();
-      } else {
+      } else if (!isAutoRestore) {
         showToast(`Selamat datang, ${user.fullName} (${formatDateIndo(todayISO)})`);
       }
     }
@@ -2716,9 +2743,7 @@
       activeAdminSubtab = "kelas";
       lastGeneratedPrintHTML = "";
 
-      try {
-        sessionStorage.clear();
-      } catch (e) {}
+      clearSavedSession();
 
       // Tutup seluruh modal yang mungkin terbuka
       document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.add("hidden"));
@@ -2805,6 +2830,7 @@
 
     function onAdminSelectClass(classId) {
       activeClassId = classId;
+      if (currentUser) persistSession(currentUser.id, activeClassId);
       updateHeaderAndContext();
       if (activeMainTab === "absensi") renderAbsensiTab();
       if (activeMainTab === "jurnal") renderJurnalTab();
@@ -2818,6 +2844,7 @@
       }
       if (tabId === "manajemen" && currentUser.role !== "admin") return;
       activeMainTab = tabId;
+      persistSession(currentUser.id, activeClassId);
 
       ["absensi", "jurnal", "rekap", "manajemen", "kaldik"].forEach(id => {
         const panel = document.getElementById(`panel-${id}`);
@@ -4770,12 +4797,6 @@ function doGet(e) {
 
     /* ==================== BOOTSTRAP ==================== */
     window.onload = function () {
-      // Pastikan status awal terkunci di layar login setiap kali halaman dimuat/di-refresh
-      currentUser = null;
-      try {
-        sessionStorage.clear();
-      } catch (e) {}
-
       loadState();
       const todayISO = ensureAcademicYearMatchesToday();
       selectedDateISO = todayISO;
@@ -4787,6 +4808,18 @@ function doGet(e) {
       document.getElementById("loginUsername").value = "";
       document.getElementById("loginPassword").value = "";
 
+      // Cek apakah ada sesi login yang masih aktif (agar tidak perlu login ulang saat di-refresh)
+      const savedSess = getSavedSession();
+      const restoredUser = savedSess && savedSess.userId
+        ? appState.users.find(u => u.id === savedSess.userId)
+        : null;
+
+      if (restoredUser) {
+        loginAsUser(restoredUser, true);
+        return;
+      }
+
+      currentUser = null;
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
 
